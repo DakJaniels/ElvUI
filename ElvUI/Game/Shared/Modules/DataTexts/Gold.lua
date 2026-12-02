@@ -17,7 +17,7 @@ local C_WowTokenPublic_GetCurrentMarketPrice = C_WowTokenPublic.GetCurrentMarket
 local C_Timer_NewTicker = C_Timer.NewTicker
 
 local FetchDepositedMoney = C_Bank and C_Bank.FetchDepositedMoney
-local WARBANDBANK_TYPE = (Enum.BankType and Enum.BankType.Account) or 2
+local WARBANDBANK_TYPE = Enum.BankType.Account or 2
 
 local Profit, Spent, Ticker = 0, 0
 local resetCountersFormatter = strjoin('', '|cffaaaaaa', L["Reset Session Data: Hold Ctrl + Right Click"], '|r')
@@ -137,7 +137,7 @@ local function UpdateGold(updateAll, goldChange)
 						goldData.realm = key
 					end
 
-					if name == E.mynameFull and (not E.Forever or key == E.myrealm) then
+					if name == E.mynameFull and (E.Forever or key == E.myrealm) then
 						myGold = goldData
 					end
 

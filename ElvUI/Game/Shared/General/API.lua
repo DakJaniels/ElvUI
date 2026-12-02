@@ -10,7 +10,7 @@ local setmetatable = setmetatable
 local hooksecurefunc = hooksecurefunc
 local wipe, max, next, date, time = wipe, max, next, date, time
 local type, pairs, unpack, strmatch = type, pairs, unpack, strmatch
-local pcall, strlen, tonumber, tinsert = pcall, strlen, tonumber, tinsert
+local pcall, strlen, tonumber, format = pcall, strlen, tonumber, format
 
 local CreateFrame = CreateFrame
 local GetBattlefieldArenaFaction = GetBattlefieldArenaFaction
@@ -38,6 +38,7 @@ local UnitHasPowerType = UnitHasPowerType
 local UnitClassification = UnitClassification
 local UnitFactionGroup = UnitFactionGroup
 local UnitGroupRolesAssigned = UnitGroupRolesAssigned
+local UnitHasEffectivelyTankAura = UnitHasEffectivelyTankAura
 local UnitHasVehicleUI = UnitHasVehicleUI
 local UnitIsAFK = UnitIsAFK
 local UnitIsDND = UnitIsDND
@@ -46,6 +47,7 @@ local UnitIsPlayer = UnitIsPlayer
 local UnitSex = UnitSex
 local UnitThreatSituation = UnitThreatSituation
 local UnitSelectionType = UnitSelectionType
+local UnitNameUnmodified = UnitNameUnmodified
 
 local WorldFrame = WorldFrame
 local GetWatchedFactionInfo = GetWatchedFactionInfo
@@ -390,6 +392,13 @@ function E:GetUnitSpecInfo(unit)
 	if specText then
 		return E.SpecInfoBySpecClass[specText]
 	end
+end
+
+function E:GetUnitNameFull(unit) -- same format as E.mynameFull
+	local first, last = UnitNameUnmodified(unit)
+	if not first then return end
+
+	return format((E.Forever and last) and '%s %s' or '%s', first, last)
 end
 
 function E:PopulateSpecInfo()
@@ -1408,10 +1417,24 @@ do -- complicated backwards compatible menu
 	end
 end
 
+function E:UnitHasTankAura(unit)
+	if not UnitHasEffectivelyTankAura then return end
+
+	local tankAura = UnitHasEffectivelyTankAura(unit)
+
+	if E:NotSecretValue(tankAura) then
+		return tankAura
+	end
+end
+
 function E:UnitTankedByGroup(unit)
-	for unitToken in next, E.GroupUnitsByRole.TANK do
-		if E:GetThreatSituation(unit, unitToken) == 3 then
-			return unitToken
+	local tanks = E.GroupUnitsByRole.TANK
+	for unitToken in next, UnitHasEffectivelyTankAura and E.GroupRoles or tanks do
+		if unitToken ~= 'player' and (tanks[unitToken] or E:UnitHasTankAura(unitToken)) then
+			local status = E:GetThreatSituation(unit, unitToken)
+			if E:NotSecretValue(status) and (status and status >= 2) then
+				return unitToken -- satus 2 is still tanking, another unit just has more threat
+			end
 		end
 	end
 end
@@ -1419,6 +1442,8 @@ end
 function E:GROUP_ROSTER_UPDATE()
 	local isInRaid = IsInRaid()
 	E.IsInGroup = isInRaid or IsInGroup()
+
+	E:CheckRole()
 
 	wipe(E.GroupRoles)
 
@@ -1554,6 +1579,7 @@ function E:LoadAPI()
 	E:RegisterEvent('PLAYER_ENTERING_WORLD')
 	E:RegisterEvent('PLAYER_REGEN_ENABLED')
 	E:RegisterEvent('PLAYER_REGEN_DISABLED')
+	E:RegisterEvent('PLAYER_ROLES_ASSIGNED', 'CheckRole')
 	E:RegisterEvent('UI_SCALE_CHANGED', 'PixelScaleChanged')
 
 	E:GROUP_ROSTER_UPDATE()
@@ -1601,7 +1627,7 @@ function E:LoadAPI()
 		E:RegisterEvent('PET_BATTLE_OPENING_START', 'RemoveNonPetBattleFrames')
 	end
 
-	if E.Forever then
+	if E.Modern then
 		E:RegisterEvent('INPUT_DEVICE_INTERFACE_TRANSITION')
 	end
 end

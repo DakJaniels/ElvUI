@@ -180,6 +180,8 @@ local function TitleManagerPane_Update(frame)
 end
 
 local function PaperDollItemSlotButtonUpdate(slot)
+	if slot.UpdateBorderAtlases then return end -- Gamepad buttons hover and focus art
+
 	local highlight = slot:GetHighlightTexture()
 	highlight:SetTexture(E.Media.Textures.White8x8)
 	highlight:SetVertexColor(1, 1, 1, .25)
@@ -874,11 +876,13 @@ local function SkinPaperDollFrame(CharacterFrame)
 				S:HandleIconBorder(Slot.IconBorder)
 			end
 
-			if not E.Forever then -- Forever anchors them per flyout direction, PopoutButton_RefreshVisualState sizes them
-				if Slot.popoutButton:GetPoint() == 'TOP' then
-					Slot.popoutButton:Point('TOP', Slot, 'BOTTOM', 0, 2)
+			-- Forever anchors them per flyout direction, PopoutButton_RefreshVisualState sizes them
+			local popout = not E.Forever and Slot.popoutButton
+			if popout then
+				if popout:GetPoint() == 'TOP' then
+					popout:Point('TOP', Slot, 'BOTTOM', 0, 2)
 				else
-					Slot.popoutButton:Point('LEFT', Slot, 'RIGHT', -2, 0)
+					popout:Point('LEFT', Slot, 'RIGHT', -2, 0)
 				end
 			end
 
